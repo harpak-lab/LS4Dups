@@ -5,28 +5,9 @@ import DupArg.SiteMap_ as S
 
 class TreePlus(G.Graph):
 
-    def __init__(self, nodeTable, edgeTable, gcTable, mutTable): #, siteList, alleleDict, siteMin, siteMax):
-        super().__init__(nodeTable, edgeTable, gcTable, mutTable) #, siteList=siteList, alleleDict=alleleDict)
-        # self.siteIndexMin_ = siteMin
-        # self.siteIndexMax_ = siteMax
+    def __init__(self, nodeTable, edgeTable, gcTable, mutTable):
+        super().__init__(nodeTable, edgeTable, gcTable, mutTable)
         self.initCaches()
-
-    # def siteIndices(self):
-    #     l = list(filter(lambda i: self.siteIndexMin_ <= i < self.siteIndexMax_, range(len(self.siteList_))))
-    #     l.sort()
-    #     return l
-    
-    # def sites(self):
-    #     return [self.siteList_[i] for i in self.siteIndices()]
-
-    # def minSiteIndex(self):
-    #     return min(self.siteIndices())
-    
-    # def maxSiteIndex(self):
-    #     return max(self.siteIndices())
-    
-    # def numPolymorphicSites(self):
-    #     return len(self.siteIndices())
 
     def colorCountsAt(self, time):
         red = C.Color([True, False])
@@ -48,8 +29,6 @@ class TreePlus(G.Graph):
             assert False
 
     def gcs(self):
-        # minSite, maxSite = self.siteRange()
-        # return list(filter(lambda gc: not self.gcMaxSite(gc) < minSite or self.gcMinSite(gc) >= maxSite, super().gcs()))
         return range(len(self.gcs_))
 
     def colorChanges(self):
@@ -65,39 +44,7 @@ class TreePlus(G.Graph):
         return False
 
     def muts(self):
-        # minSite, maxSite = self.siteRange()
-        # return list(filter(lambda mut: minSite <= self.mutSite(mut) < maxSite, super().muts()))
         return super().muts()
-
-    # def site(self):
-    #     # if len(self.siteList_) == 0:
-    #     #     return 0.5
-    #     # return self.siteList_[self.siteIndex()]
-    #     left, right = self.extantSiteRange()
-    #     return (left + right) / 2
-
-    # def siteIndex(self):
-    #     left, right = self.extantSiteIndexRange()
-    #     return (left + right) // 2
-    
-    # def extantSiteIndexRange(self):
-    #     left, right = self.extantSiteRange()
-    #     leftSiteIndices = [i for i in range(len(self.siteList_)) if self.siteList_[i] <= left]
-    #     leftSiteIndex = max(leftSiteIndices) if len(leftSiteIndices) > 0 else -1
-    #     rightSiteIndices = [i for i in range(len(self.siteList_)) if self.siteList_[i] >= right]
-    #     rightSiteIndex = min(rightSiteIndices) if len(rightSiteIndices) > 0 else len(self.siteList_)
-    #     return (leftSiteIndex, rightSiteIndex)
-
-    # def siteRange(self):
-    #     if len(self.siteList_) == 0:
-    #         return (0,1)
-    #     leftIndex, rightIndex = self.siteIndexRange()
-    #     left = self.siteList_[leftIndex] if leftIndex >= 0 else 0
-    #     right = self.siteList_[rightIndex] if rightIndex < len(self.siteList_) else 1
-    #     return (left, right)
-
-    # def siteIndexRange(self):
-    #     return (self.siteIndexMin_, self.siteIndexMax_)
 
     def initCaches(self):
         self.nodeColorCache_ = {}
@@ -117,10 +64,7 @@ class TreePlus(G.Graph):
         self.nodeColorCache_[node] = c
         return c
 
-    def bottomColor(self, edge): #, site = None, topColor = None):
-        # if site == None:
-        # #     site = self.site()
-        # return super().bottomColor(edge, site, topColor)
+    def bottomColor(self, edge):
         if edge in self.bottomColorCache_:
             return self.bottomColorCache_[edge]
         child = self.childNode(edge)
@@ -187,12 +131,6 @@ class TreePlus(G.Graph):
         gcs = list(filter(lambda gc: self.gcEdge(gc) == edge, self.gcs()))
         gcs.sort(key=self.gcTime, reverse=traverseDownBranch)
         return gcs
-
-    # def nodeChildColor(self, node):
-    #     return self.nodeChildSiteMap(node).colorAtSite(self.site())
-    
-    # def nodeParentColor(self, node):
-    #     return self.nodeParentSiteMap(node).colorAtSite(self.site())
         
     def nodesPreOrder(self):
         nextNodes = [root for root in self.roots()]
@@ -241,18 +179,7 @@ class TreePlus(G.Graph):
                             addedToQueue.add(parent)
 
     def mutations(self, edge: int):
-        # left, right = self.siteRange()
         return super().mutationsWithinRange(edge, 0, 1)
-
-    def mutationsAt(self, leaf_index: int):
-        assert False # edgeMutationSites not yet implemented
-        mutationsList = []
-        for color in C.Color.monochrome_components(C.Color.all()):
-            mutations = set()
-            for edge, currentColor in self.edgesAbove(leaf_index, color):
-                mutations ^= self.edgeMutationSites(edge, currentColor, self.siteIndexMin_, self.siteIndexMax_)
-            mutationsList.append(mutations)
-        return mutationsList
         
     def depth(self):
         import numpy as np
@@ -339,7 +266,6 @@ class TreePlus(G.Graph):
         currentNode = node
         while currentNode != None:
             edges = self.parents(currentNode)
-            # assert len(edges) < 2
             if len(edges) == 0:
                 currentNode = None
             else:
@@ -348,12 +274,6 @@ class TreePlus(G.Graph):
                 yield edge, color
                 currentNode = self.parentNode(edge)
                 color = self.topColor(edge, startingColor=color)
-    
-    # def nodeColor(self, node):
-    #     if self.isLeaf(node):
-    #         return C.Color.all()
-    #     else:
-    #         return C.Color.sum([self.topColor(edge) for edge in self.children(node)])
     
     def gcColor(self, gc):
         edge = self.gcEdge(gc)
@@ -408,8 +328,6 @@ class TreePlus(G.Graph):
         self.gcs_[gc] = (l, r, t, e, s, d)
 
     def alterSiteMinMax(self, siteList, siteIndexMin, siteIndexMax):
-        # self.siteIndexMin_ = siteIndexMin
-        # self.siteIndexMax_ = siteIndexMax
         for edge in self.edges():
             self.restrictMutations(edge, siteList, siteIndexMin, siteIndexMax-1, inclusive=True)
             self.restrictGCs(edge, siteList, siteIndexMin, siteIndexMax)
@@ -418,7 +336,6 @@ class TreePlus(G.Graph):
         return self
     
     def leafPartition(self, fullEdge, universal = None):
-        # TODO: This is the same fucking thing as the derived vector, dumbass! -Corphish
         if fullEdge in self.leafPartitionCache_:
             return self.leafPartitionCache_[fullEdge]
         edge, gene, time = fullEdge
@@ -470,14 +387,14 @@ class TreePlus(G.Graph):
             elif len(parents) == 1:
                 edgeColor[parents[0]] = nodeColor[node]
         newEdges = [(l, r, p, c, S.SiteMap.colorOverRange(edgeColor[i], l, r)) for (l, r, p, c, _), i in zip(self.edges_, self.edges())]
-        return TreePlus(self.nodes_, newEdges, [], self.muts_) #, self.siteList_, self.siteIndexMin_, self.siteIndexMax_)
+        return TreePlus(self.nodes_, newEdges, [], self.muts_)
 
     def childrenIgnoringGeneConversion(self, node):
         edges = self.children(node)
         for edge in edges:
             yield self.childNode(edge)
 
-    def derivedVector(self, node, color = C.Color.all()): #  = C.Color.all(), stripGeneConversions = True):
+    def derivedVector(self, node, color = C.Color.all()):
         if (node, color) in self.derivedVectorCache_:
             return self.derivedVectorCache_[(node, color)]
         elif all([(node, mono) in self.derivedVectorCache_ for mono in color.monochrome_components()]):
@@ -489,7 +406,6 @@ class TreePlus(G.Graph):
         if len(self.children(node)) == 0:
             leaf_index = self.leaves().index(node)
             for mono in color.monochrome_components():
-            # gene_index = color.active_index()
                 gene_index = mono.active_index()
                 vector[Params.NUM_GENES * leaf_index + gene_index] = True
         else:
@@ -502,23 +418,6 @@ class TreePlus(G.Graph):
                     vector[index] = any([v[index] for v in vectors])
         self.derivedVectorCache_[(node, color)] = vector
         return vector
-    
-    # def derivedVector(self, fullNode):
-    #     if fullNode in self.derivedVectorCache_:
-    #         return self.derivedVectorCache_[fullNode]
-    #     vector = [False] * self.numLeaves() * Params.NUM_GENES
-    #     isGc, node, gene = fullNode
-    #     if self.isLeaf(node):
-    #         index = Params.NUM_GENES * self.leaves_.index(node) + gene
-    #         vector[index] = True
-    #     else:
-    #         for childBranch in self.fullTreeNodeChildren(fullNode):
-    #             child = self.fullTreeEdgeChild(childBranch)
-    #             childVector = self.derivedVector(child)
-    #             for index in range(len(vector)):
-    #                 vector[index] |= childVector[index]
-    #     self.derivedVectorCache_[fullNode] = vector
-    #     return vector
 
     
     def monochromeBranches(self):
@@ -540,14 +439,6 @@ class TreePlus(G.Graph):
             time = (time + nextTime) // 2
             for color in fullColor.monochrome_components():
                 yield (color, time)
-
-    # def edgeGCs(self, edge, site = None, siteRange = None, traverseDownBranch=False, onlyColorChanges=True):
-    #     if siteRange is None:
-    #         siteRange = self.siteRange()
-    #     if onlyColorChanges:
-    #         return super().edgeGCsOnlyColorChanges(edge, siteRange = siteRange, traverseDownBranch=traverseDownBranch, onlyColorChanges=onlyColorChanges)
-    #     else:
-    #         return super().simpleEdgeGCs(edge, siteRange = siteRange, traverseDownBranch=traverseDownBranch, onlyColorChanges=onlyColorChanges)
     
     def edgeGcAndMut(self, edge, traverseDownBranch=False):
         return super().edgeGcAndMut(edge, traverseDownBranch=traverseDownBranch)
@@ -668,7 +559,6 @@ class FullTree:
                 return (parent, self.nodeGene(node), time)
 
     def children(self, node):
-        # isGc, node, gene = fullNode
         v = self.treeNode(node)
         gene = self.nodeGene(node)
         if self.isGc(node):

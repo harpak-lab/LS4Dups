@@ -1,8 +1,6 @@
 
 
 import Simulation.Parameters as Params
-# from mpmath import inf, log, exp, mpf
-# from sympy import simplify
 from Parallelism import parallel_map
 
 from numpy import random
@@ -35,8 +33,6 @@ def probToRate(p):
     else:
         return - np.log(1 - p)
     
-# CORRECTIVE = 10
-    
 ########
 
 def likelihoodScore(a):
@@ -56,10 +52,6 @@ class LiStephensModel:
             Zf = paralogProb
             Zt = otherProb
             Zo = otherProb
-        # elif n == 2:
-        #     Zf = 1/2
-        #     Zt = 1/2
-        #     Zo = 0
         elif n == 1:
             Zf = 1
             Zt = 0
@@ -371,8 +363,6 @@ class LiStephensModel:
         tM = self.transMatrix(prev_site_index, site_index, focus, pseudoSamples, noIGC = noIGC)
         if any([abs(self.sum(tM[:,i]) - 1) >= 0.00001 for i in range(len(tM))]):
             tM = self.transMatrix(prev_site_index, site_index, focus, pseudoSamples, noIGC = noIGC)
-        # for i in range(len(tM)):
-        #     assert abs(self.sum(tM[:,i]) - 1) < 0.00001
         eM = self.emitMatrix(site_index, focus, trueProb, pseudoSamples)
         return self.stack([ tM[i, :] * eM[i] for i in range(len(eM)) ]) #Note this isn't matrix multiplation, but element-wise multiplication
 
@@ -386,7 +376,7 @@ class LiStephensModel:
             return self.forwardCache_[focus]
 
         if sites == None:
-            sites = list(self.siteIterator()) # range(self.numSites())
+            sites = list(self.siteIterator())
         score = {}
 
         scaling = {}
@@ -395,7 +385,6 @@ class LiStephensModel:
         score[site_index] = self.initStateVector(focus, pseudoSamples, noIGC = noIGC) * self.emitMatrix(site_index, focus, trueProb, pseudoSamples)
         scaling[site_index] = self.sum(score[site_index])
         score[site_index] = score[site_index] / scaling[site_index]
-        #assert 1 - epsilon < scaling[site_index] < 1 + epsilon
 
         for i in range(1, len(sites)):
             prev_site_index = site_index
@@ -405,7 +394,6 @@ class LiStephensModel:
             score[site_index] = np.matmul(matr, score[prev_site_index])
             scaling[site_index] = self.sum(score[site_index])
             score[site_index] = score[site_index] / scaling[site_index]
-            # assert 1 - epsilon < self.sum(score[site_index]) < 1 + epsilon
 
         self.forwardCache_[focus] = score
         self.scalingCache_[focus] = scaling
@@ -414,7 +402,7 @@ class LiStephensModel:
     def backwardAlgorithm(self, focus, sites = None, trueProb = False, pseudoSamples = None):
 
         if sites == None:
-            sites = list(self.siteIterator()) # range(self.numSites())
+            sites = list(self.siteIterator())
 
         if focus in self.backwardCache_:
             return self.backwardCache_[focus]
@@ -451,22 +439,16 @@ class LiStephensModel:
         firstSite = list(self.siteIterator())[0]
         if firstSite not in derivedSites:
             derivedSites = [firstSite] + derivedSites
-        # TODO: Sometimes scoreHead has 0 values on firstSite. Is it still a good
-        # idea to add the first site into the derived site mix?
         scoreHead = self.forwardAlgorithm(focus, sites = derivedSites, trueProb=trueProb)
         scoreTail = self.backwardAlgorithm(focus, sites = derivedSites, trueProb=trueProb)
         score = {}
         for site_index in self.siteIterator():
             if site_index in derivedSites:
-                # value = scoreHead[site_index] * scoreTail[site_index]
                 logValuePreScale = np.log(scoreHead[site_index]) + np.log(scoreTail[site_index])
                 scale = sum([np.log(self.scalingCache_[focus][site_index2]) for site_index2 in derivedSites])
                 logValue = logValuePreScale + scale
-                try:
-                    m = self.mutationRate(self.n_)
-                    score[site_index] = (logValue - np.log(1-m) * len(derivedSites)) / np.log(m / (1-m))
-                except RuntimeWarning:
-                    print("Corphish is considering the nuclear option")
+                m = self.mutationRate(self.n_)
+                score[site_index] = (logValue - np.log(1-m) * len(derivedSites)) / np.log(m / (1-m))
             else:
                 prev_site_index = max(filter(lambda x: x < site_index, derivedSites))
                 score[site_index] = score[prev_site_index]
@@ -490,8 +472,6 @@ class LiStephensModel:
                 main, samp2, gene2 = template
                 value = self.scores_[focus][site_index][template_index]
                 focus_samp, focus_gene = focus
-                    # if focus_gene != gene2:
-                    #     value /= CORRECTIVE
                 if (focus, (samp2, gene2)) not in matr.keys():
                     matr[(focus, (samp2, gene2))] = value
                 else:
@@ -502,7 +482,6 @@ class LiStephensModel:
         derivedSites = self.derivedSites(focus)
         scoreHead = self.forwardAlgorithm(focus, sites = derivedSites, trueProb = True)
         scoreTail = self.backwardAlgorithm(focus, sites = derivedSites, trueProb = True)
-        # assert site_index in derivedSites and next_site_index in derivedSites
         return scoreHead[(siteTemplate, site_index)] * \
             self.transPenalty(siteTemplate, nextSiteTemplate, site_index, next_site_index, focus) * \
             self.emitPenalty(nextSiteTemplate, next_site_index, focus) * \
@@ -510,8 +489,6 @@ class LiStephensModel:
         
     def probStateGivenObs(self, focus, template, site_index):
         derivedSites = self.data_.derivedSites(*focus)
-        # if 0 not in derivedSites:
-        #     derivedSites = [0] + derivedSites
         scoreHead = self.forwardAlgorithm(focus, sites = derivedSites)
         scoreTail = self.backwardAlgorithm(focus, sites = derivedSites)
         return scoreHead[(template, site_index)] * scoreTail[(template, site_index)]
@@ -523,8 +500,6 @@ class LiStephensModel:
 
     def derivedSites(self, focus):
         derivedSites = self.data_.derivedSites(*focus)
-        # if 0 not in derivedSites:
-        #     derivedSites = [0] + derivedSites
         return derivedSites
     
     def isMutation(self, focus, template, site_index):
@@ -538,9 +513,6 @@ class LiStephensModel:
             derivedSites = self.derivedSites(focus)
             for template in self.templates(focus):
                 for nextTemplate in self.nextTemplates(focus, template):
-                # for nextTemplate in self.templates(focus):
-                #     if self.transitionAllowed(template, nextTemplate, focus) \
-                #             and \
                     if transRecognitionFn(focus, template, nextTemplate):
                         for i in range(len(derivedSites)-1):
                             site_index = derivedSites[i]
@@ -626,7 +598,7 @@ class LiStephensModel:
     def closenessToParams(self, params):
         return max([abs(np.log(x) - np.log(y))/min(abs(np.log(x)), abs(np.log(y))) \
                     if abs(np.log(x)) > 0 and abs(np.log(y)) > 0 else 0 \
-                    for x, y in zip(self.params(), params)]) # max([abs(x-y) for x, y in zip(self.params(), params)]) # 
+                    for x, y in zip(self.params(), params)])
     
     def updateParams(self, newR = None, newG = None, newE = None):
         if newR is not None:
@@ -638,7 +610,6 @@ class LiStephensModel:
         self.resetCaches()
 
     def likelihoodOfDataGivenParams(self, numShuffles = 3, logLikelihood = False, shuffleSeed = None, noIGC = False):
-        # allPseudoSamples = [(sample, gene) for sample in range(self.n_) for gene in range(Params.NUM_GENES)]
         allSamples = [sample for sample in range(self.n_)]
         allGenes = [gene for gene in range(Params.NUM_GENES)]
         t = 0
@@ -679,15 +650,12 @@ class LiStephensModel:
             pseudoSamples = sampleOrder[0 : k+1]
             self.resetCaches()
             self.forwardAlgorithm(focus, sites = sites, trueProb=True, pseudoSamples=pseudoSamples, noIGC = noIGC)
-            # self.backwardAlgorithm(focus, sites = sites, trueProb=True, pseudoSamples=pseudoSamples)
             for siteIndex in sites:
-                s += -np.log10(self.scalingCache_[focus][siteIndex]) # Note:in the context of torch tensors this seems to be non-differentiable or smth
+                s += -np.log10(self.scalingCache_[focus][siteIndex])
         return s
 
     def internalInfo(self, focus, pseudoSamples = None):
-        # derivedSites = self.data_.derivedSites(*focus)
         sites = list(self.data_.siteIterator())
-        # assert len(derivedSites) > 0
         scoreHead = self.forwardAlgorithm(focus, sites = sites, trueProb=True)
         scoreTail = self.backwardAlgorithm(focus, sites = sites, trueProb=True)
         probs = {}
@@ -695,7 +663,6 @@ class LiStephensModel:
             if otherSeq != focus:
                 probs[otherSeq] = {site_index:0 for site_index in self.data_.siteIterator()}
 
-        # seq = self.sequenceFromTemplate(template)
         prev_derived_site = sites[0]
         prev_value = scoreHead[prev_derived_site] * scoreTail[prev_derived_site]
         for site_index in self.data_.siteIterator():
@@ -707,29 +674,6 @@ class LiStephensModel:
                     probs[seq][site_index] = np.dot(value, self.seqIndicatorVector(seq, focus, pseudoSamples))
                 prev_derived_site = site_index
                 prev_value = value
-
-        # for template in self.templates(focus):
-        #     seq = self.sequenceFromTemplate(template)
-        #     prev_derived_site = sites[0]
-        #     prev_value = scoreHead[(template, prev_derived_site)] * scoreTail[(template, prev_derived_site)]
-        #     for site_index in self.data_.siteIterator():
-        #         if site_index not in sites:
-        #             probs[seq][site_index] += prev_value
-        #         else:
-        #             value = scoreHead[(template, site_index)] * scoreTail[(template, site_index)]
-        #             probs[seq][site_index] += value
-        #             prev_derived_site = site_index
-        #             prev_value = value
-
-        epsilon = 0.001
-        # for site_index in sites:
-        #     assert 1 - epsilon <= sum([probs[seq][site_index] for seq in self.allFoci() if seq != focus]) <= 1 + epsilon
-        # for seq in self.allFoci():
-        #     if seq != focus:
-        #         for site_index in sites:
-        #             v = probs[seq][site_index]
-        #             if isinstance(v, mpf):
-        #                 probs[seq][site_index] = float(simplify(v))
         return probs
     
     def copyingProbs(self):

@@ -160,8 +160,6 @@ def forwardSimulate(numGenerations = (4 * EFFECTIVE_POP_SIZE) * 2):
             for parent, handle in parents:
                 if parent in childrenOfIndex.keys():
                     for otherHandle in childrenOfIndex[parent]:
-                        if otherHandle == handle:
-                            print("Corphish is right now in your refrigerator placing cyanide in your milk jug")
                         assert otherHandle != handle
                     childrenOfIndex[parent].append( handle )
                 else:
@@ -356,7 +354,7 @@ def simulateTree(sampleSize, r, c, seed = None):
             handle = handleList[i]
             gen.crossover(handle, time = currentTime)
         else:
-            # conversion
+            # igc
             mrList = [(handle, color) for handle in gen.handles() for color in gen.handleColor(handle).monochrome_components()]
             i = random.choice(range(len(mrList)))
             handle, color = mrList[i]

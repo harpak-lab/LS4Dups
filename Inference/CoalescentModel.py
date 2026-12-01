@@ -131,7 +131,7 @@ class CoalescentModel:
             newStates = [(newState, rate * notTerminated)]
             if terminal != None:
                 terminalState, prob = terminal
-                assert template != None # PLACEHOLDER TODO
+                assert template != None
                 newStates.append( (tuple([terminalState]), rate * prob) )
                 if prob < 1:
                     newStates.append( (tuple([1 - terminalState]), rate * (1 - prob)))
@@ -163,10 +163,8 @@ class CoalescentModel:
     
     def probNextEventNoReduction(self, totalPseudoLineages):
         rates = {state : self.nextEventsWithRates(*state) for state in CoalescentModel.allStates(totalPseudoLineages)}
-        # rateTotals = {state1 : sum([rate for state2, rate in rates[state1].items() if CoalescentModel.pseudoLineageCount(*state2) == totalPseudoLineages]) for state1 in CoalescentModel.allStates(totalPseudoLineages)}
         rateTotals = {state1 : sum([rate for state2, rate in rates[state1].items()]) for state1 in CoalescentModel.allStates(totalPseudoLineages)}
         return np.matrix([[(rates[state1][state2] / rateTotals[state1] if state2 in rates[state1] else 0) for state2 in CoalescentModel.allStates(totalPseudoLineages)] for state1 in CoalescentModel.allStates(totalPseudoLineages)])
-        #return np.matrix([[(rates[state1][state2] if state2 in rates[state1] else 0) for state2 in CoalescentModel.allStates(totalPseudoLineages)] for state1 in CoalescentModel.allStates(totalPseudoLineages)])
     
     def reducedStates(self, totalPseudoLineages):
         targetStates = list(CoalescentModel.union([set([newState for newState in self.nextEventsWithRates(*state).keys() \

@@ -14,7 +14,6 @@ GENE_LENGTH = 1e5
 INTERGENE_LENGTH = 1e5
 INTERGENE_CROSS_RATE = [CROSSOVER_RATE * INTERGENE_LENGTH] * (NUM_GENES - 1)
 # Random seed
-SEED = 0 # None
 SAMPLE_SIZE = 10
 
 ##### Selection parameters #####

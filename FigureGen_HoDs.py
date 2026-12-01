@@ -13,9 +13,10 @@ import matplotlib.pyplot as plt
 seed(0)
 sys.path.insert(1, LOCAL)
 
-import Testing.Parameters as Parameters
+TEST_DIRECTORY = "TestOutput"
+DATA_DIRECTORY = "Data"
 from Inference.Data import DataModule
-from Inference.DupArgInfer import GraphInferenceModule
+from Inference.DoInference import InferenceModule
 from Simulation import generateDataFiles
 from Simulation.Parameters import GENE_LENGTH
 
@@ -35,10 +36,10 @@ INFER_CROSSOVER = True
 
 # Gives us a unique directory for every run of the program, to prevent overwriting
 expIndex = 0
-while (isdir(join(Parameters.TEST_DIRECTORY, "Test{:d}".format(expIndex)))):
+while (isdir(join(TEST_DIRECTORY, "Test{:d}".format(expIndex)))):
     expIndex += 1
 THIS_EXPERIMENT = "Test{:d}".format(expIndex)
-output_dir = join(Parameters.TEST_DIRECTORY, THIS_EXPERIMENT)
+output_dir = join(TEST_DIRECTORY, THIS_EXPERIMENT)
 mkdir(output_dir)
 
 # This will be the prefix on files associated
@@ -49,7 +50,6 @@ identifier = "HavenRetrials4"
 # Functions to help us manage arrays of floats
 from Output.PlotData import plot, plotColoredGrid
 from Output.SaveCSV import saveCSV, loadCSV
-from Output.DataOutput import showCopyingModel
 def popFirstValues(arrayList):
     firstValues = [array[0] for array in arrayList]
     for i in range(len(arrayList)):
@@ -148,7 +148,7 @@ counter = 1
 # program terminate early. Especially useful in case there is an error
 # in the plotting functions or we want to tinker with the visuals of the plots,
 # so that we don't have to run all the slow inference again
-priorDataFile = join(Parameters.DATA_DIRECTORY, identifier + "_inferenceData"+ "_n=" + str(SAMPLE_SIZE) + ".csv")
+priorDataFile = join(DATA_DIRECTORY, identifier + "_inferenceData"+ "_n=" + str(SAMPLE_SIZE) + ".csv")
 
 trueParamHeader = ["TRIAL", "POP_SIZE", "GC_TOTAL_RATE", "HOTSPOT_S", "EXP_TRACT_LENGTH", "CROSS_RATE", "GENERATIONS", "MIN_SITE", "MAX_SITE"]
 inferredParamHeader = ["INFERRED_G", "INFERRED_L", "INFERRED_R"]
@@ -243,7 +243,7 @@ def inferParametersForDataFile(pair):
         return
 
     dm = DataModule.read_SLiM_data(data_file, sample_size=SAMPLE_SIZE)
-    gm = GraphInferenceModule(dm)
+    gm = InferenceModule(dm)
 
     if INFER_CROSSOVER:
         if crossoverRate == None:
@@ -279,7 +279,7 @@ def inferParametersForDataFile(pair):
                 inferred_ls.append(row["INFERRED_L"])
 
                 if SHOW_LIKELIHOOD:
-                    curve_dump = join(Parameters.DATA_DIRECTORY, "Likelihood_Window_%s_%f_%f.bin" % (str(params), min_site, max_site))
+                    curve_dump = join(DATA_DIRECTORY, "Likelihood_Window_%s_%f_%f.bin" % (str(params), min_site, max_site))
                     likelihoodsToPlot = exists(curve_dump)
                     if likelihoodsToPlot:
                         with open(curve_dump, 'rb') as f:
@@ -386,22 +386,6 @@ def inferParametersForDataFile(pair):
         ax.axvline(x=0.5, color='r')
         plt.savefig(filename)
         plt.close()
-        # plot(xs = centers, ys = inferred_totals, xErrorBars=radii, filename = filename, \
-        #         xlabel = "Position", \
-        #         ylabel = "Inferred per-locus gene conversion rate", \
-        #         title = "T = {:.6f}, p = {:.6f}".format(tStat, p), showRegressionLine=False, highlightSites=[0.5], logScale=False, yLog = True)
-
-        # filename = join(output_dir, "InitG_Scatter_Plot_s={:.1f}_windows={:.2f}_gens={:.2f}".format(params["HOTSPOT_S"], windowCount, params["GENERATIONS"]))
-        # plot(xs = centers, ys = inferred_gs, xErrorBars=radii, filename = filename, \
-        #         xlabel = "Position", \
-        #         ylabel = "Inferred gene conversion initiation rate", \
-        #         title = "", showRegressionLine=False, highlightSites=[0.5], logScale=False, yLog = True)
-
-        # filename = join(output_dir, "TractLength_Scatter_Plot_s={:.1f}_windows={:.2f}_gens={:.2f}".format(params["HOTSPOT_S"], windowCount, params["GENERATIONS"]))
-        # plot(xs = centers, ys = inferred_ls, xErrorBars=radii, filename = filename, \
-        #         xlabel = "Position", \
-        #         ylabel = "Inferred tract length", \
-        #         title = "", showRegressionLine=False, highlightSites=[0.5], logScale=False, yLog = True)
 
 
         
@@ -413,9 +397,6 @@ result = ttest_ind(inValleyBin, outOfValleyBin)
 tStat = result.statistic
 p = result.pvalue
 print("T = {:.9f}, p = {:.9f}".format(tStat, p))
-# Now that we have inferred
-# all parameters, it remains only
-# to plot the results.
 
 
 

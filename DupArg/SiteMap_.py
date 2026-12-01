@@ -132,7 +132,6 @@ class SiteMap:
     
     def splitByList(self, breakpointIterator):
         siteMaps = [self]
-        # left, right = self, SiteMap.empty()
         current = 0
         bps = list(breakpointIterator)
         bps.sort(key = lambda x: (x[1], x[0])) # sort by gene first then site, but site is first in pair

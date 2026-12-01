@@ -3,14 +3,8 @@ from os import mkdir
 from LocalDirectory import LOCAL
 import warnings
 warnings.filterwarnings("error")
-from DupArg import Graph
-from Inference import GraphInferenceModule
-from Inference import BranchLengthFinder
-from Inference import merge, mergeTreeList
 import Simulation.Parameters as SimParams
-# from numpy.random import seed
 from numpy import random
-# from Output.PlotData import plot
 import matplotlib.pyplot as plt
 import math
 
@@ -30,16 +24,12 @@ def logRange(x1, x2, numVals):
             for i in range(numVals):
                 yield 10 ** (logX1 + (logX2 - logX1)/(numVals - 1) * i)
 
-# random.seed(0)
 expIndex = 0
 while (isdir(join(TEST_DIRECTORY, "Test{:d}".format(expIndex)))):
     expIndex += 1
 THIS_EXPERIMENT = "Test{:d}".format(expIndex)
 output_dir = join(TEST_DIRECTORY, THIS_EXPERIMENT)
 mkdir(output_dir)
-
-# Things we need to count:
-# - CHECK PARAM INFERENCE: Show likelihood surface (esp. 3D plot of g vs. e surface)
 
 def sampleVariance(xList):
     m = mean(xList)

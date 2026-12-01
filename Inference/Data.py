@@ -338,7 +338,6 @@ class DataModule:
         for siteIndex in range(*siteRange):
             anc1, der1 = self.alleleFrequency(siteIndex, gene1)
             anc2, der2 = self.alleleFrequency(siteIndex, gene2)
-            # anc, der = self.alleleFrequency(siteIndex)
             pairwiseDifferencesWithin1 += 2 * anc1 * der1
             pairwiseDifferencesWithin2 += 2 * anc2 * der2
             between += anc1 * der2 + anc2 * der1

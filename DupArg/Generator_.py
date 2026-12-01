@@ -270,8 +270,7 @@ class TreePlusGenerator(GraphGenerator):
         super().root(handle, self.synchronizeTime(time))
 
     def createNewNode(self, time, isLeaf=0, breakpoint=tuple([])):
-        if self.updateTimeAutonomously_ and time > self.currentTime_:
-            print("Corphish just bought a whetstone for his knives. And made eye contact with you the whole time.")
+        assert not self.updateTimeAutonomously_ and time > self.currentTime_
         return super().createNewNode(time, isLeaf, breakpoint)
 
     def toTreePlus(self):

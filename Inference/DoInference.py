@@ -123,7 +123,6 @@ class InferenceModule:
     
     def zoomInOn(bestRates, gRates, eRates, rRates):
         k = 3
-        # k = sum([gRates != None, eRates != None, rRates != None])
         assert k > 0
         queues = [[bestRate[j] for bestRate in bestRates] for j in range(k)]
         if gRates != None:

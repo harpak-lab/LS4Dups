@@ -26,7 +26,7 @@ M_D = 2
 M_T = 3
 
 #######
-# Question: I see gene conversion objects and mutation objects. But how do crossovers work?
+# Question: I see igc objects and mutation objects. But how do crossovers work?
 #
 # Great question!
 # 
@@ -57,7 +57,7 @@ class Graph:
         return True
             
 
-    def __init__(self, nodeTable, edgeTable, gcTable, mutTable, siteList = None, alleleDict = None): #, siteMin = 0, siteMax = 1):
+    def __init__(self, nodeTable, edgeTable, gcTable, mutTable, siteList = None, alleleDict = None):
         self.nodes_ = nodeTable
         self.edges_ = edgeTable
         self.gcs_ = gcTable
@@ -66,9 +66,6 @@ class Graph:
         self.siteList_ = siteList
         self.alleleDict_ = alleleDict
         self.derivedVectorCache_ = {}
-
-        # self.siteMin_ = siteMin
-        # self.siteMax_ = siteMax
 
         self.initSiteMapCaches()
         
@@ -92,15 +89,14 @@ class Graph:
         return forwardSimulate()
     
     def copyArg(self):
-        return Graph(self.nodes_.copy(), self.edges_.copy(), self.gcs_.copy(), self.muts_.copy()) #, self.siteList_.copy()) #, siteMin = self.siteMin_, siteMax = self.siteMax_)
+        return Graph(self.nodes_.copy(), self.edges_.copy(), self.gcs_.copy(), self.muts_.copy())
 
     def newNode(self, time: float = 0, isLeaf: int = 0, breakpoint = tuple([])):
         self.nodes_.append((time, isLeaf, breakpoint))
         return len(self.nodes_) - 1
     
     def newEdge(self, parent: int, child: int, index: int):
-        if index in [self.edgeIndex(edge) for edge in self.parents(child)]:
-            print("Corphish just picked up a glock and is walking over to you menacingly. With menace")
+        assert not (index in [self.edgeIndex(edge) for edge in self.parents(child)])
         self.edges_.append((parent, child, index))
         return len(self.edges_) - 1
     
@@ -118,8 +114,7 @@ class Graph:
             child = self.childNode(edgeID)
         if index == None:
             index = self.edgeIndex(edgeID)
-        if self.nodeTime(parent) <= self.nodeTime(child):
-            print("Corphish wants a word with you. Make out your will first")
+        assert self.nodeTime(parent) > self.nodeTime(child)
         self.edges_[edgeID] = (parent, child, index)
 
     def editNodeTime(self, node, newTime):
@@ -422,7 +417,7 @@ class Graph:
         else:
             return siteList[i]
         
-    def derivedVector(self, node, site, color = C.Color.all()): #  = C.Color.all(), stripGeneConversions = True):
+    def derivedVector(self, node, site, color = C.Color.all()):
         if (node, site, color) in self.derivedVectorCache_:
             return self.derivedVectorCache_[(node, site, color)]
         elif all([(node, site, mono) in self.derivedVectorCache_ for mono in color.monochrome_components()]):
@@ -434,7 +429,6 @@ class Graph:
         if len(self.children(node)) == 0:
             leaf_index = self.leaves().index(node)
             for mono in color.monochrome_components():
-            # gene_index = color.active_index()
                 gene_index = mono.active_index()
                 vector[P.NUM_GENES * leaf_index + gene_index] = True
         else:
@@ -467,7 +461,6 @@ class Graph:
             return min(self._allExtantSites())
 
     def _maxExtantSite(self):
-        # Should a breakpoint count as an extant site?
         extantSites = self._allExtantSites()
         if len(extantSites) == 0:
             return 1
@@ -480,11 +473,6 @@ class Graph:
                 return 1
             else:
                 return min(sitesAfter)
-            # index = self.siteList_.index(site)
-            # if index == len(self.siteList_) - 1:
-            #     return 1
-            # else:
-            #     return self.siteList_[index + 1]
 
     def minEdgeSite(self):
         return min([self.bottomSiteMap(edge).earliestSite() for edge in self.edges()])
@@ -668,28 +656,6 @@ class Graph:
 
     def nodeObjects(self):
         return self.nodes_
-        # nextNodes = [root for root in self.roots_]
-        # addedToQueue = set()
-        # removedFromQueue = set()
-        # while len(nextNodes) > 0:
-        #     if all([node.time() is not None for node in nextNodes]):
-        #         nextNodes.sort(key = lambda node: node.time(), reverse=True)
-        #     currentNode = nextNodes.pop(0)
-        #     assert currentNode in self.roots_ or len(currentNode.parentBranches()) > 0
-        #     removedFromQueue.add(currentNode)
-        #     yield currentNode
-        #     if len(currentNode.childBranches()) > 0:
-        #         childrenVisited = set()
-        #         for branch in currentNode.childBranches():
-        #             child = branch.childNode()
-        #             if child in childrenVisited:
-        #                 continue
-        #             childrenVisited.add(child)
-        #             parentBranches = child.parentBranches()
-        #             if all([parentBranch.parentNode() in removedFromQueue for parentBranch in parentBranches]):
-        #                 if not child in addedToQueue:
-        #                     nextNodes.append(child)
-        #                     addedToQueue.add(child)
 
     def leaves(self):
         return list(filter(self.isLeaf, self.nodes()))
@@ -726,9 +692,6 @@ class Graph:
         p = self.parentNode(edges[-1])
         c = self.childNode(edges[0])
         i = self.edgeIndex(edges[0])
-        # This may not work properly -- will the indices
-        # work out such that crossovers are traced correctly?
-        # AHA! No they will not. Thank you past me!
         return (nodeMapping(p), nodeMapping(c), i), c, i
     
     def convertGc(self, gc, edgeMapping):
@@ -852,156 +815,7 @@ class Graph:
             return gen.toTreePlus(), nodesNewToOld, gcsNewToOld, branchesNewToOld
         else:
             return gen.toTreePlus()
-        
-                
-    def edgeWidth(self, edge):
-        assert False
-        return self.bottom  
 
-
-    #     for t in range(0, numGenerations):
-    #     next = []
-    #     childrenOfIndex = {}
-    #     for index, handle in current:
-    #         (parent, rec, conv, mut), _ = currentPopulation[index]
-    #         for (t, site, gene) in mut:
-    #             handle = gen.mutate(handle, site, gene, t)
-    #         if conv is not None:
-    #             (t, left, right, source, dest) = conv
-    #             handle = gen.geneConvert(handle, left, right, source, dest, t)
-    #         if rec is not None:
-    #             (t, breakSite, breakGene, leftParent, rightParent) = rec
-    #             leftHandle, rightHandle = gen.crossover(handle, breakSite, breakGene, t)
-    #             if leftHandle != None and rightHandle != None:
-    #                 parents = [(leftParent, leftHandle), (rightParent, rightHandle)]
-    #             elif leftHandle == None:
-    #                 parents = [(rightParent, rightHandle)]
-    #             elif rightHandle == None:
-    #                 parents = [(leftParent, leftHandle)]
-    #         else:
-    #             parents = [(parent, handle)]
-    #         for parent, handle in parents:
-    #             if parent in childrenOfIndex.keys():
-    #                 for otherHandle in childrenOfIndex[parent]:
-    #                     if otherHandle == handle:
-    #                         print("Corphish is right now in your refrigerator placing cyanide in your current milk jug")
-    #                     assert otherHandle != handle
-    #                 childrenOfIndex[parent].append( handle )
-    #             else:
-    #                 childrenOfIndex[parent] = [handle]
-                    
-    #         assert gen.checkCrossoverNodes()
-    #     for parent in childrenOfIndex.keys():
-    #         childHandles = childrenOfIndex[parent]
-    #         if len(childHandles) > 1:
-    #             if len(childHandles) > 2:
-    #                 print("Polytomy! {}".format(len(childHandles)))
-    #             newHandle = gen.coalesce(childHandles, time = t+1)
-    #         else:
-    #             newHandle = childHandles[0]
-    #         next.append((parent, newHandle))
-
-    #         assert gen.checkCrossoverNodes()
-    #     current = next
-    #     if len(current) <= 1:
-    #         t += 1
-    #         break
-    #     currentPopulation = populations[t+1]
-    # assert gen.checkCrossoverNodes()
-    # for _, handle in current:
-    #     gen.root(handle, time = t)
-    #     x = gen.checkCrossoverNodes()
-    #     assert x
-    # assert gen.checkCrossoverNodes()
-    # return gen.toGraph(), hotspotSites
-    
-        
-        # TODO: finish
-
-
-
-    # def treeAt(self, site_index: int, site_index_min = None, site_index_max = None):
-    #     site = self.siteList_[site_index]
-    #     oldToNewNodeMap = {}
-    #     newNodes = []
-    #     multiEdgeSets = {}
-    #     multiEdgeSetMembers = set()
-    #     for node in self.nodes():
-    #         if self.existsAt(node, site):
-    #             if self.affectsTopologyAt(node, site):
-    #                 oldToNewNodeMap[node] = len(newNodes)
-    #                 newNodes.append(self.nodes_[node])
-    #             else:
-    #                 children = self.childrenAt(node, site)
-    #                 parents = self.parentsAt(node, site)
-    #                 assert len(children) == 1 and len(parents) == 1
-    #                 child = children[0]
-    #                 parent = parents[0]
-    #                 found = False
-    #                 category = None
-    #                 if child in multiEdgeSetMembers or parent in multiEdgeSetMembers:
-    #                     for e, es in multiEdgeSets.items():
-    #                         if child in es or parent in es:
-    #                             found = True
-    #                             category = e
-    #                             break
-    #                 if found:
-    #                     multiEdgeSets[category].add(child)
-    #                     multiEdgeSets[category].add(parent)
-    #                 else:
-    #                     multiEdgeSets[child] = set([parent, child])
-    #                 multiEdgeSetMembers.add(parent)
-    #                 multiEdgeSetMembers.add(child)
-    #     newEdges = []
-    #     indexMap = {}
-    #     oldToNewEdgeMap = {}
-    #     for edge in self.edges():
-    #         if self.siteInEdge(edge, site):
-    #             if edge not in multiEdgeSetMembers:
-    #                 oldToNewEdgeMap[edge] = len(newEdges)
-    #                 newEdge, oldChild, oldIndex = self.convertEdge(edge, oldToNewNodeMap.__getitem__)
-    #                 newEdges.append(newEdge)
-    #             elif edge in multiEdgeSets.keys():
-    #                 allEdges = multiEdgeSets[edge]
-    #                 assert edge in allEdges
-    #                 index = len(newEdges)
-    #                 for e in allEdges:
-    #                     oldToNewEdgeMap[e] = index
-    #                 newEdge, oldChild, oldIndex = self.convertMultiEdgeSet(allEdges, oldToNewNodeMap.__getitem__)
-    #                 newEdges.append(newEdge)
-    #             indexMap[len(newEdges) - 1] = oldChild, oldIndex
-    #     for node in self.nodes():
-    #         newParents = [edge for edge in indexMap.keys() if indexMap[edge][0] == node]
-    #         newParentIndices = [indexMap[parent][1] for parent in newParents]
-    #         if len(newParents) == 0:
-    #             pass
-    #         # elif len(newParents) == 1:
-    #         #     pass
-    #         else:
-    #             oldBps = list(self.breakpoint(node))
-    #             if (0,0,0) not in oldBps:
-    #                 oldBps = [(0,0,0)] + oldBps
-    #             newBps = [(breakSite, breakGene, newParentIndices.index(index) if index in newParentIndices else 0) for breakSite, breakGene, index in oldBps]
-    #             for i in range(len(newBps)-1, -1, -1):
-    #                 if newBps[i][2] == (newBps[i-1][2] if i > 0 else 0):
-    #                     newBps.pop(i)
-    #             newBps = tuple(newBps)
-    #             t, l, _ = newNodes[oldToNewNodeMap[node]]
-    #             newNodes[oldToNewNodeMap[node]] = (t, l, newBps)
-    #             for parent in newParents:
-    #                 p, c, i = newEdges[parent]
-    #                 newEdges[parent] = p, c, newParentIndices.index(i)
-    #     newGcs = []
-    #     for gc in self.gcs():
-    #         if self.gcEdge(gc) in oldToNewEdgeMap.keys() and self.gcExistsAt(gc, site): #and self.gcMinSite(gc) <= site < self.gcMaxSite(gc):
-    #             newGcs.append(self.convertGc(gc, oldToNewEdgeMap.__getitem__))
-    #     newMuts = []
-    #     for mut in self.muts():
-    #         if self.mutEdge(mut) in oldToNewEdgeMap:
-    #             newMuts.append(self.convertMut(mut, oldToNewEdgeMap.__getitem__))
-    #     import DupArg.TreePlus_ as T
-    #     return T.TreePlus(newNodes, newEdges, newGcs, newMuts, self.siteList_, self.alleleDict_, site_index, site_index + 1)
-        
     def numPolymorphicSites(self):
         if self.siteList_ == None:
             self.__computeSequences()
@@ -1085,10 +899,6 @@ class Graph:
         assert mutations != None
         return mutations
 
-    #
-    # Output haplotype sequences at leaves
-    #
-
     def __sequences__(self, siteList = None):
         nodeToMutations = {}
         leaves = []
@@ -1096,7 +906,6 @@ class Graph:
             nodeToMutations[root] = M.MutationMap()
         for node in self.nodes(order = "pre"):
             parentEdges = self.parents(node)
-            # if len(parentEdges) > 0:
             mutations = M.MutationMap()
             for edge in parentEdges:
                 parent = self.parentNode(edge)
@@ -1131,28 +940,6 @@ class Graph:
             if (currentNode1, color1) in ancestralNodes2:
                 return (currentNode1, color1)
         return None
-    
-    def marginalTreeSites(self):
-        # TODO: Fix
-        assert False
-        sites = set([0,1])
-        for node in self.nodeObjects():
-            if isinstance(node, Recombination):
-                site, _ = node.breakpoint()
-                sites.add(site)
-            elif isinstance(node, GeneConversion):
-                site1, site2, _, _ = node.eventInfo()
-                sites.add(site1)
-                sites.add(site2)
-        totalSiteMap = S.SiteMap.sum([branch.siteMap() for branch in self.branches()])
-        extantRange = totalSiteMap.extantRange()
-        if extantRange == None:
-            return
-        left, right = extantRange
-        sites = list(filter(lambda x: left <= x <= right, sites))
-        sites.sort()
-        for i in range(1, len(sites)):
-            yield (sites[i-1], sites[i])
 
     def topologyAtSite(self, site_index: int):
         return self.treeAt(site_index).topology()
@@ -1196,13 +983,7 @@ class Graph:
                 newBps.append(newBp)
             newBps = tuple(newBps)
             nodes.append((time, isLeaf, newBps))
-        # nodes = self.nodes_.copy()
         edges = self.edges_.copy()
-        # for edge in range(len(edges)):
-        #     # siteMap = self.bottomSiteMap(edge).reduceToSites(leftmostSite, rightmostSite)
-        #     # left = max(edges[edge][EDGE_L], leftmostSite)
-        #     # right = min(edges[edge][EDGE_R], rightmostSite)
-        #     edges[edge] = (edge[EDGE_P], edge[EDGE_C], edge[EDGE_I])
         gcs = list(filter(lambda gc: gc[GC_L] < rightmostSite and gc[GC_R] > leftmostSite, self.gcs_))
         muts = list(filter(lambda mut: leftmostSite <= mut[M_S] < rightmostSite, self.muts_))
         return Graph(nodes, edges, gcs, muts, siteList=self.siteList_)
@@ -1322,8 +1103,3 @@ class Graph:
     
     def numLeaves(self):
         return len(self.leaves_)
-    
-    def edgeMutationSites(self, edge, color, left, right, site):
-        # TODO: Not sure which direction we're going here
-        assert False
-        pass
