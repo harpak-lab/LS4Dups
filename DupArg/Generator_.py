@@ -270,7 +270,7 @@ class TreePlusGenerator(GraphGenerator):
         super().root(handle, self.synchronizeTime(time))
 
     def createNewNode(self, time, isLeaf=0, breakpoint=tuple([])):
-        assert not self.updateTimeAutonomously_ and time > self.currentTime_
+        assert not (self.updateTimeAutonomously_ and time > self.currentTime_)
         return super().createNewNode(time, isLeaf, breakpoint)
 
     def toTreePlus(self):

@@ -24,8 +24,8 @@ import pickle
 
 
 # Parameters determining what sort of run this will be
-GENERATE_DATA = True # Set to False if you want to use a hand-picked file instead
-HAND_PICKED_FILE = None # "Data/Trial7_EXP_TRACT_LENGTH=10^3_CROSS_RATE=10^-8_HOTSPOT_S=0_GC_TOTAL_RATE=10^-4_POP_SIZE=10^3.txt"
+GENERATE_DATA = True
+HAND_PICKED_FILE = None
 assert GENERATE_DATA or HAND_PICKED_FILE != None
 SHOW_LIKELIHOOD = False
 SKIP_INFERENCE_IF_FILES_EXIST = True

@@ -11,9 +11,8 @@ from threading import BoundedSemaphore
 seed(0)
 sys.path.insert(1, LOCAL)
 
-import Testing.Parameters as Parameters
 from Inference.Data import DataModule
-from Inference.DupArgInfer import GraphInferenceModule
+from Inference.DoInference import InferenceModule
 from Simulation import generateDataFiles
 import pickle
 
@@ -30,13 +29,14 @@ INFER_CROSSOVER = True
 
 FILTER_NULL_RESULTS = False
 
-
+TEST_DIRECTORY = "TestOutput"
+DATA_DIRECTORY = "Data"
 # Gives us a unique directory for every run of the program, to prevent overwriting
 expIndex = 0
-while (isdir(join(Parameters.TEST_DIRECTORY, "Test{:d}".format(expIndex)))):
+while (isdir(join(TEST_DIRECTORY, "Test{:d}".format(expIndex)))):
     expIndex += 1
 THIS_EXPERIMENT = "Test{:d}".format(expIndex)
-output_dir = join(Parameters.TEST_DIRECTORY, THIS_EXPERIMENT)
+output_dir = join(TEST_DIRECTORY, THIS_EXPERIMENT)
 mkdir(output_dir)
 
 # This will be the prefix on files associated
@@ -47,7 +47,6 @@ identifier = "InferenceRetrial"
 # Functions to help us manage arrays of floats
 from Output.PlotData import plot, plotColoredGrid
 from Output.SaveCSV import saveCSV, loadCSV
-from Output.DataOutput import showCopyingModel
 def popFirstValues(arrayList):
     firstValues = [array[0] for array in arrayList]
     for i in range(len(arrayList)):
@@ -168,7 +167,7 @@ counter = 1
 # program terminate early. Especially useful in case there is an error
 # in the plotting functions or we want to tinker with the visuals of the plots,
 # so that we don't have to run all the slow inference again
-priorDataFile = join(Parameters.DATA_DIRECTORY, identifier + "_inferenceData"+ "_n=" + str(SAMPLE_SIZE) + ".csv")
+priorDataFile = join(DATA_DIRECTORY, identifier + "_inferenceData"+ "_n=" + str(SAMPLE_SIZE) + ".csv")
 
 trueParamHeader = ["POP_SIZE", "GC_TOTAL_RATE", "HOTSPOT_S", "EXP_TRACT_LENGTH", "CROSS_RATE"]
 inferredParamHeader = ["INFERRED_G", "INFERRED_L", "INFERRED_R"]
@@ -209,7 +208,7 @@ def inferParametersForDataParamsPair(pair):
                                        region1Bounds = (0, length/(2 * length + separation)), \
                                        region2Bounds = ((length + separation)/(2 * length + separation),1), \
                                        scale = 2 * length + separation, separation = length + separation)
-        gm = GraphInferenceModule(dm)
+        gm = InferenceModule(dm)
         rowExists = any([all([params[h] == row[h] for h in trueParamHeader]) for row in alreadyComputedRows])
         if SKIP_INFERENCE_IF_FILES_EXIST and \
             len(alreadyComputedRows) > 0 and rowExists:
