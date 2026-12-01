@@ -1,0 +1,1 @@
+NUM_GENES = 2

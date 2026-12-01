@@ -1,0 +1,375 @@
+initialize(){
+	if (exists("slimgui")) {
+		defineConstant("POP_SIZE", 200);
+		defineConstant("MUT_RATE", 1e-1 / (4 * POP_SIZE));
+		defineConstant("MUT_RATE_BEFORE_BURNIN", 5e-2 / (4 * POP_SIZE));
+		defineConstant("CROSS_RATE", 1e-4 / (4 * POP_SIZE));
+		defineConstant("GC_TOTAL_RATE",  4e0 / (4 * POP_SIZE));
+		defineConstant("EXP_TRACT_LENGTH", 1e3); // 1e1);
+		defineConstant("DUP_SEG_LENGTH", asInteger(1e4)); // 1e4);
+		defineConstant("BETWEEN_SEG_LENGTH", asInteger(1e5)); // DUP_SEG_LENGTH);
+		defineConstant("OUTPUT_FILE", "/Users/charlottelemay/Desktop/CompBioResearch/DupArg/Data/NeutralResult.txt");
+		defineConstant("NUM_FILES", 1);
+		defineConstant("HOTSPOT_S", 0.9);
+		defineConstant("BURN_IN_EXISTS", T);
+		defineConstant("HOTSPOT_WIDTH", 0);
+		defineConstant("NUM_HOTSPOTS", 1);
+		defineConstant("GENERATIONS", 2 * POP_SIZE);
+	} else {
+		defineConstant("HOTSPOT_WIDTH", 0);
+		defineConstant("NUM_HOTSPOTS", 1);
+		defineConstant("BURN_IN_EXISTS", T);
+		defineConstant("MUT_RATE_BEFORE_BURNIN", 1e-2 / (4 * POP_SIZE));
+		defineConstant("NUM_FILES", 1);
+	}
+	
+	filewords = strsplit(OUTPUT_FILE, ".txt");
+	defineConstant("OUTPUT_FILE_STEM", filewords[0]);
+	defineConstant("OUTPUT_FILE_EXTENSION", ".txt");
+	defineConstant("BAD_S", -HOTSPOT_S);
+	
+	if (NUM_HOTSPOTS > 1) {
+		HOTSPOT_LOCATION_MIN = 0.5 - (HOTSPOT_WIDTH / DUP_SEG_LENGTH) / 2;
+		HOTSPOT_LOCATION_MAX = 0.5 + (HOTSPOT_WIDTH / DUP_SEG_LENGTH) / 2;
+		HOTSPOT_SPACING = HOTSPOT_WIDTH / (NUM_HOTSPOTS-1);
+		defineConstant("HOTSPOT_LOCATIONS", HOTSPOT_LOCATION_MIN + 0:(NUM_HOTSPOTS-1) * HOTSPOT_SPACING);
+	} else if (NUM_HOTSPOTS == 1) {
+		defineConstant("HOTSPOT_LOCATIONS", c(0.5));
+	}
+	if (BURN_IN_EXISTS) {
+		defineConstant("BURN_IN", 5 * (4 * asInteger(POP_SIZE)));
+	} else {
+		defineConstant("BURN_IN", 1);
+	}
+	
+	
+
+	defineConstant("PRINT_FST", F);
+	
+	defineConstant("REGION1_START", 0);
+	defineConstant("REGION1_END", DUP_SEG_LENGTH - 1);
+	defineConstant("BETWEEN_REGION_START", DUP_SEG_LENGTH);
+	defineConstant("BETWEEN_REGION_END", DUP_SEG_LENGTH + BETWEEN_SEG_LENGTH - 1);
+	defineConstant("REGION2_START", DUP_SEG_LENGTH + BETWEEN_SEG_LENGTH);
+	defineConstant("REGION2_END", 2 * DUP_SEG_LENGTH + BETWEEN_SEG_LENGTH - 1);
+	if (NUM_HOTSPOTS > 0) {
+		defineConstant("HOTSPOT_LOCATIONS1", asInteger(REGION1_START + (REGION1_END - REGION1_START) * HOTSPOT_LOCATIONS));
+		defineConstant("HOTSPOT_LOCATIONS2", asInteger(REGION2_START + (REGION2_END - REGION2_START) * HOTSPOT_LOCATIONS));
+	}
+
+	defineConstant("GC_INIT", GC_TOTAL_RATE / EXP_TRACT_LENGTH);
+	defineConstant("GC_END", 1 / EXP_TRACT_LENGTH);
+	defineConstant("TOTAL_REC_RATE", CROSS_RATE + GC_INIT * (2 * DUP_SEG_LENGTH)/(2 * DUP_SEG_LENGTH + BETWEEN_SEG_LENGTH));
+		
+	initializeSLiMModelType("WF");
+	
+	initializeMutationType("m0", 0.5, "f", 0.0); // first linked region
+	m0.convertToSubstitution = F;
+	initializeMutationType("m1", 0.5, "f", 0.0); // second linked region
+	m1.convertToSubstitution = F;
+	initializeMutationType("m2", 0.5, "f", 0.0); // in-between region
+	initializeMutationType("m3", 0.5, "f", 0.0); // hotspot1 correct value
+	initializeMutationType("m4", 0.5, "f", 0.0); // hotspot2 correct value
+	initializeMutationType("m5", 0.5, "f", 0.0); // hotspot2 incorrect value
+	initializeMutationType("m6", 0.5, "f", 0.0); // hotspot1 incorrect value
+	m0.color = "red";
+	m1.color = "blue";
+	m3.color = "green";
+	m4.color = "green";
+	m5.color = "purple";
+	m6.color = "purple";
+	m0.convertToSubstitution = F; // We'll change this after burn-in
+	m1.convertToSubstitution = F; // We'll change this after burn-in
+	m2.convertToSubstitution = T;
+	m3.convertToSubstitution = F;
+	m4.convertToSubstitution = F;
+	m5.convertToSubstitution = F;
+	m6.convertToSubstitution = F;
+	
+	initializeGenomicElementType("g0", m0, 1.0); // first linked region
+	initializeGenomicElementType("g1", m1, 1.0); // second linked region
+	initializeGenomicElementType("g2", m2, 1.0); // in-between region
+	
+	initializeGenomicElement(g0, REGION1_START, REGION1_END);
+	initializeGenomicElement(g1, REGION2_START, REGION2_END);
+	initializeGenomicElement(g2, BETWEEN_REGION_START, BETWEEN_REGION_END);
+	
+	
+
+	initializeRecombinationRate(TOTAL_REC_RATE);
+	initializeMutationRate(MUT_RATE_BEFORE_BURNIN);
+}
+
+1 early()
+{
+	sim.addSubpop("p1", POP_SIZE);
+	
+}
+
+function (void) addConvertedMutation(float copy_start,
+                             float paste_start,
+                             * mut, * haplosome) {
+	position = mut.position;
+   if (position - copy_start >= DUP_SEG_LENGTH) {
+   	return;
+   }
+	type = mut.mutationType;
+	new_position = asInteger(position - copy_start + paste_start);
+	if ((new_position > REGION1_END & new_position < REGION2_START) | new_position > REGION2_END) {
+		return;
+	}
+	if (type == m3) {
+		new_type = m5;
+		new_sel = -HOTSPOT_S;
+		//haplosome.removeMutations(mut2);
+		//haplosome.addMutations(mut1in2);
+	} else if (type == m4) {
+		new_type = m6;
+		new_sel = -HOTSPOT_S;
+		//haplosome.removeMutations(mut1);
+		//haplosome.addMutations(mut2in1);
+	} else if (type == m5) {
+		new_type = m3;
+		new_sel = HOTSPOT_S;
+		//haplosome.removeMutations(mut1in2);
+		//haplosome.addMutations(mut2);
+	} else if (type == m6) {
+		new_type = m4;
+		new_sel = HOTSPOT_S;
+		//haplosome.removeMutations(mut2in1);
+		//haplosome.addMutations(mut1);
+	} else {
+		new_type = type;
+		new_sel = 0;
+		//acceptor_mut_type_new = c(acceptor_mut_type_new, type);
+	}
+	potentialMatches = sim.mutationsOfType(new_type);
+	potentialMatches = potentialMatches[asInteger(potentialMatches.position) == asInteger(new_position)];
+	if (size(potentialMatches) > 0) {
+		// Sometimes there will be multiple possible matches due to an infinite sites
+		// violation. We'll just choose the first as the match.
+		mut = potentialMatches[0];
+		haplosome.addMutations(mut);
+	} else {
+		haplosome.addNewMutation(new_type, new_sel, new_position);
+	}
+}
+
+
+
+function (integer) sampleGcInfo(integer n) {
+	// Get donor / acceptor regions
+	donor = rbinom(n, 1, 1/2);
+	acceptor = 1 - donor;
+	// Get starting position
+	pt = runif(n, - EXP_TRACT_LENGTH, DUP_SEG_LENGTH);
+	// Get length of tract
+	l = rgeom(n, asFloat(1/EXP_TRACT_LENGTH));
+	start = max(asInteger(pt), 0);
+	end = min(asInteger(pt + l), asInteger(DUP_SEG_LENGTH));
+	return matrix(c(donor, acceptor, start, end), nrow = n);
+	//return c(donor, acceptor, start, end);
+}
+
+function (void) applyGc(object haplosome, * gcInfo) {
+	donor = asInteger(gcInfo[0]);
+	acceptor = asInteger(gcInfo[1]);
+	start = gcInfo[2];
+	end = gcInfo[3];
+	
+	copy_start = c(REGION1_START, REGION2_START)[donor] + start;
+	copy_end = c(REGION1_START, REGION2_START)[donor] + end;
+	paste_start = c(REGION1_START, REGION2_START)[acceptor] + start;
+	paste_end = c(REGION1_START, REGION2_START)[acceptor] + end;
+	
+	verbose = F;
+	
+	mut_pos = haplosome.mutations.position;
+	mut_type = haplosome.mutations.mutationType;
+
+	donor_indices = (mut_pos >= copy_start) & (mut_pos <= copy_end);
+	acceptor_indices = (mut_pos >= paste_start) & (mut_pos <= paste_end);
+	
+	if (verbose) {
+		print("Mutations before:");
+		print(mut_type[donor_indices]);
+		print(mut_type[acceptor_indices]);
+	}
+	
+	displaced_mutations = haplosome.mutations[acceptor_indices];
+	copied_mutations = haplosome.mutations[donor_indices];
+	
+	haplosome.removeMutations(displaced_mutations);
+	for (mut in copied_mutations) {
+		addConvertedMutation(asFloat(copy_start), asFloat(paste_start), mut, haplosome);
+	}
+	
+	if (verbose) {
+		mut_pos = haplosome.mutations.position;
+		mut_type = haplosome.mutations.mutationType;
+
+		donor_indices = (mut_pos >= copy_start) & (mut_pos <= copy_end);
+		acceptor_indices = (mut_pos >= paste_start) & (mut_pos <= paste_end);
+		print("Mutations after:");
+		print(mut_type[donor_indices]);
+		print(mut_type[acceptor_indices]);
+	}
+	
+}
+
+function (void) createHotspotMutation(void) {
+	if (NUM_HOTSPOTS == 0) {
+		return;
+	}
+	mut_list1 = c();
+	mut_list2 = c();
+	mut_list1in2 = c();
+	mut_list2in1 = c();
+	s = HOTSPOT_S; // / (size(HOTSPOT_LOCATIONS));
+	for (i in 0:(size(HOTSPOT_LOCATIONS)-1)) {
+		mut_list1 = c(mut_list1, p1.haplosomes[0].addNewMutation(m3, s, HOTSPOT_LOCATIONS1[i]));
+		mut_list2 = c(mut_list2, p1.haplosomes[0].addNewMutation(m4, s, HOTSPOT_LOCATIONS2[i]));
+		mut_list1in2 = c(mut_list1in2, p1.haplosomes[1].addNewMutation(m5, BAD_S, HOTSPOT_LOCATIONS2[i]));
+		mut_list2in1 = c(mut_list2in1, p1.haplosomes[1].addNewMutation(m6, BAD_S, HOTSPOT_LOCATIONS1[i]));
+	}
+	defineGlobal("mut1", mut_list1);
+	defineGlobal("mut2", mut_list2);
+	defineGlobal("mut1in2", mut_list1in2);
+	defineGlobal("mut2in1", mut_list2in1);
+	//p1.haplosomes[0].removeMutations(c(mut1, mut2, mut1in2, mut2in1));
+	for (haplosome in p1.haplosomes) {
+		//if (haplosome == p1.haplosomes[0] | haplosome == p1.haplosomes[1]) {
+		//	next;
+		//}
+		if (haplosome == p1.haplosomes[0]) {
+			haplosome.addMutations(c(mut1, mut2));
+		} else {
+			//haplosome.addMutations(c(mut1in2, mut2in1));
+		}
+	}
+}
+
+1 early() {
+	sim.chromosome.setRecombinationRate(CROSS_RATE);
+	defineConstant("simID", getSeed());
+}
+
+(BURN_IN-1) late() {
+	sim.outputFull(tempdir() + "slim_" + simID + ".txt");
+	createHotspotMutation();
+}
+
+(BURN_IN) late() {
+	sim.chromosome.setRecombinationRate(TOTAL_REC_RATE);
+	sim.chromosome.setMutationRate(MUT_RATE);
+}
+
+(BURN_IN+1):(BURN_IN+GENERATIONS) early() {
+	defineGlobal("gcs", c());
+	m0.convertToSubstitution = F;
+	m1.convertToSubstitution = F;
+}
+
+(BURN_IN+1):(BURN_IN+GENERATIONS) recombination() {
+	// pseudo-parameters:
+	//
+	// individual
+	// haplosome1  (initial copy strand)
+	// haplosome2  (other haplosome)
+	// subpop      (not useful for us)
+	// breakpoints (vector of integer breakpoints)
+
+	// Decide whether each breakpoint is a crossover or a non-allelic/interlocus gene conversion
+	
+	if (size(breakpoints) < 1) {
+		return F;
+	}
+	
+	random = runif(size(breakpoints));
+	numGcs = size(random[random < GC_INIT / TOTAL_REC_RATE]);
+	if (numGcs <= 0) {
+		return F;
+	} else {
+		x = 4;
+	}
+	
+	removeIndices = NULL;
+	gcInfoMatrix = sampleGcInfo(size(numGcs));
+	x = dim(gcInfoMatrix)[0]-1;
+	
+	for (i in 0:(dim(gcInfoMatrix)[0]-1)) {
+		// Gene conversion case
+		pt = breakpoints[i];
+		gcInfo = gcInfoMatrix[i,];
+		defineGlobal("gcs", c(gcs, gcInfo));
+		//applyGc(haplosome1, gcInfo);
+		if (size(removeIndices) > 0) {
+			c(removeIndices, i);
+		}
+		else {
+			removeIndices = c(i);
+		}
+	}
+	if (size(removeIndices) >= 1) {
+		for (j in (size(removeIndices)-1):0) {
+			i = removeIndices[j];
+			if (! isNULL(i)) {
+				breakpoints = breakpoints[0:(size(breakpoints)-1) != i];
+			}
+		}
+		
+	}
+	
+	if (size(breakpoints) < 1) {
+		return F;
+	}
+	
+	return T;
+}
+
+(BURN_IN+1):(BURN_IN+GENERATIONS) late()
+{
+	if (HOTSPOT_S > 0) {
+		numM1 = size(sim.mutationsOfType(m3));
+		numM2 = size(sim.mutationsOfType(m4));
+		if (numM1 == 0 | numM2 == 0) {
+			if (exists("slimgui")) {
+				cat("We gotta go back!");
+			}
+			// go back to tick 1000
+			sim.readFromPopulationFile(tempdir() + "slim_" + simID + ".txt");
+			// start a newly seeded run
+			setSeed(rdunif(1, 0, asInteger(2^62) - 1));
+			// re-introduce the sweep mutation
+			target = sample(p1.haplosomes, 1);
+			createHotspotMutation();
+		}
+	}
+	haplosomes = p1.haplosomes;
+	indices = rdunif(size(gcs), 0, size(haplosomes)-1);
+	if (size(gcs)== 0) {
+		return;
+	} 
+	gcs = matrix(gcs, nrow = 4);
+	numGcs = dim(gcs)[1];
+	if (numGcs > 0) {
+		for (i in 0:(numGcs-1)) {
+			gc = gcs[,i];
+			index = indices[i];
+			haplosome = haplosomes[index];
+			applyGc(haplosome, gc);
+		}
+	}
+	gen = community.tick;
+	if ( (gen - BURN_IN) % floor(GENERATIONS / NUM_FILES) == 0 ) {
+		i = asInteger((gen - BURN_IN) / floor(GENERATIONS / NUM_FILES));
+		if (i == NUM_FILES) {
+			filename = OUTPUT_FILE;
+		} else if (i > 0) {
+			filename = OUTPUT_FILE_STEM + "_GENS=" + (gen - BURN_IN) + OUTPUT_FILE_EXTENSION;
+		}
+		if (i > 0) {
+			p1.outputMSSample(POP_SIZE, filePath = filename);
+		}
+	}
+}

@@ -1,0 +1,14 @@
+.DS_Store
+*/__pycache__/
+__pycache__/
+TestOutput/*
+LocalDirectory.py
+Data/*
+DebianUbuntuInstall.sh
+nohup.out
+build
+SLiM
+pyvenv2
+pyvenv2/*
+.vscode/
+RedactedData/*

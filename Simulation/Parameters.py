@@ -1,0 +1,23 @@
+import sys
+sys.path.insert(1, '../DupArg/')
+
+NUM_GENES = 2
+EFFECTIVE_POP_SIZE = 200
+CROSSOVER_RATE = 1e-4
+MUTATION_RATE = 1e-2
+TOTAL_GC = 1e-4
+TRACT_LENGTH = 1e2
+
+
+# Sequence Parameters
+GENE_LENGTH = 1e5
+INTERGENE_LENGTH = 1e5
+INTERGENE_CROSS_RATE = [CROSSOVER_RATE * INTERGENE_LENGTH] * (NUM_GENES - 1)
+# Random seed
+SEED = 0 # None
+SAMPLE_SIZE = 10
+
+##### Selection parameters #####
+SELECTION_COEFF = 0 # 0.9
+NUM_HOTSPOTS = 1
+STARTING_ALLELE = [(0,1) for _ in range(NUM_HOTSPOTS)]
