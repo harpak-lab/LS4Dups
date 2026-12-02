@@ -129,7 +129,7 @@ class LiStephensModel:
                 yield (new_main, new_main, focus_gene)
 
     def initStateVector(self, focus, pseudoSamples = None, noIGC = False):
-        return self.array([self.initPenalty(template, focus, pseudoSamples, noIGC = noIGC) for template in self.templates(focus, pseudoSamples)])
+        return np.array([self.initPenalty(template, focus, pseudoSamples, noIGC = noIGC) for template in self.templates(focus, pseudoSamples)])
 
     def initPenalty(self, template, focus, pseudoSamples = None, noIGC = False):
         if pseudoSamples == None:
@@ -305,7 +305,7 @@ class LiStephensModel:
 
             allTransitions = (r/ n) * ct + (1-r + r / n) * nct
 
-            return self.transpose(allTransitions)
+            return np.transpose(allTransitions)
 
         else:
 
@@ -339,7 +339,7 @@ class LiStephensModel:
     
     def emitMatrix(self, site_index, focus, trueProb = False, pseudoSamples = None):
         focalAllele = self.data_.alleleAt(*focus, site_index)
-        templateAllele = self.array(\
+        templateAllele = np.array(\
             [self.data_.alleleAt(*self.sequenceFromTemplate(template), site_index) \
                 for template in self.templates(focus, pseudoSamples)])
         
@@ -361,10 +361,10 @@ class LiStephensModel:
 
     def forwardMatrix(self, prev_site_index, site_index, focus, pseudoSamples = None, trueProb = False, noIGC = False):
         tM = self.transMatrix(prev_site_index, site_index, focus, pseudoSamples, noIGC = noIGC)
-        if any([abs(self.sum(tM[:,i]) - 1) >= 0.00001 for i in range(len(tM))]):
+        if any([abs(np.sum(tM[:,i]) - 1) >= 0.00001 for i in range(len(tM))]):
             tM = self.transMatrix(prev_site_index, site_index, focus, pseudoSamples, noIGC = noIGC)
         eM = self.emitMatrix(site_index, focus, trueProb, pseudoSamples)
-        return self.stack([ tM[i, :] * eM[i] for i in range(len(eM)) ]) #Note this isn't matrix multiplation, but element-wise multiplication
+        return np.stack([ tM[i, :] * eM[i] for i in range(len(eM)) ]) #Note this isn't matrix multiplation, but element-wise multiplication
 
     def forwardAlgorithm(self, focus, sites = None, trueProb = False, epsilon = 0.00001, pseudoSamples = None, noIGC = False):
 
@@ -383,7 +383,7 @@ class LiStephensModel:
 
         site_index = sites[0]
         score[site_index] = self.initStateVector(focus, pseudoSamples, noIGC = noIGC) * self.emitMatrix(site_index, focus, trueProb, pseudoSamples)
-        scaling[site_index] = self.sum(score[site_index])
+        scaling[site_index] = np.sum(score[site_index])
         score[site_index] = score[site_index] / scaling[site_index]
 
         for i in range(1, len(sites)):
@@ -392,7 +392,7 @@ class LiStephensModel:
 
             matr = self.forwardMatrix(prev_site_index, site_index, focus, pseudoSamples, trueProb, noIGC = noIGC)
             score[site_index] = np.matmul(matr, score[prev_site_index])
-            scaling[site_index] = self.sum(score[site_index])
+            scaling[site_index] = np.sum(score[site_index])
             score[site_index] = score[site_index] / scaling[site_index]
 
         self.forwardCache_[focus] = score
@@ -686,4 +686,4 @@ class LiStephensModel:
         return (samp, gene)
     
     def seqIndicatorVector(self, seq, focus, pseudoSamples = None):
-        return self.array([1 if seq == self.sequenceFromTemplate(template) else 0 for template in self.templates(focus, pseudoSamples)])
+        return np.array([1 if seq == self.sequenceFromTemplate(template) else 0 for template in self.templates(focus, pseudoSamples)])

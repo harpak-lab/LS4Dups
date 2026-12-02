@@ -24,13 +24,10 @@ import pickle
 
 
 # Parameters determining what sort of run this will be
-GENERATE_DATA = True
-HAND_PICKED_FILE = None
-assert GENERATE_DATA or HAND_PICKED_FILE != None
 SHOW_LIKELIHOOD = False
 SKIP_INFERENCE_IF_FILES_EXIST = True
 
-NUM_TRIALS = 10
+NUM_TRIALS = 1
 
 INFER_CROSSOVER = True
 
@@ -68,44 +65,36 @@ def logRange(x1, x2, numVals):
 import numpy as np
 from scipy.stats import ttest_ind
 
-if GENERATE_DATA:
-    # Fixed params:
-    mutation = 2e-1
-    crossover = 1e-4
-    length = int(1e4)
-    separation = int(1e5)
-    trials = NUM_TRIALS
+# Fixed params:
+mutation = 2e-1
+crossover = 1e-4
+length = int(1e4)
+separation = int(1e5)
+trials = NUM_TRIALS
 
-    pop = 200
-    scale = 4 * pop
-    gens = 16 * pop
+pop = 20
+scale = 4 * pop
+gens = 16 * pop
 
-    gc_total = 2e1
-    tract_length = 1e3
-    s = 0.9
+gc_total = 2e1
+tract_length = 1e3
+s = 0.9
 
-    trial_params = [{"POP_SIZE": pop, "EXP_TRACT_LENGTH": tract_length, "GC_TOTAL_RATE": gc_total / scale, "HOTSPOT_S": s, "CROSS_RATE": crossover / scale, \
-                      "MUT_RATE": mutation / scale, "DUP_SEG_LENGTH": length, "BETWEEN_SEG_LENGTH": separation, "GENERATIONS": gens}]
+trial_params = [{"POP_SIZE": pop, "EXP_TRACT_LENGTH": tract_length, "GC_TOTAL_RATE": gc_total / scale, "HOTSPOT_S": s, "CROSS_RATE": crossover / scale, \
+                    "MUT_RATE": mutation / scale, "DUP_SEG_LENGTH": length, "BETWEEN_SEG_LENGTH": separation, "GENERATIONS": gens}]
 
-    
-    windowCounts = [45]
-    totalWindows = sum(windowCounts)
 
-    # This function call will generate the data files
-    # needed for analysis. This could run a long time!
-    # The function is designed so that if the program is
-    # stopped midway, all trials already completed will
-    # stay completed, so that the program can pick up where
-    # it left off.
-    data_files, params_list = generateDataFiles(trial_params, \
-        identifier=identifier, trials = NUM_TRIALS)
-    
-else:
+windowCounts = [45]
+totalWindows = sum(windowCounts)
 
-    # Input a hand-selected data file
-    data_files = [HAND_PICKED_FILE]
-    params_list = [{"POP_SIZE": 1000, "GC_TOTAL_RATE": 0.0001, \
-        "HOTSPOT_S": 0, "CROSS_RATE": 1e-8, "EXP_TRACT_LENGTH": 1000}]
+# This function call will generate the data files
+# needed for analysis. This could run a long time!
+# The function is designed so that if the program is
+# stopped midway, all trials already completed will
+# stay completed, so that the program can pick up where
+# it left off.
+data_files, params_list = generateDataFiles(trial_params, \
+    identifier=identifier, trials = NUM_TRIALS)
 
 # With the data files generated, containing haplotype data from simulations,
 # the rest of the program runs inference on samples of the haplotypes ...
@@ -121,8 +110,8 @@ SAMPLE_SIZE = 10
 # of values to be considered
 # by parameter grid search,
 # along with grid resolution
-RESOLUTION = 9
-LEVELS = 5
+RESOLUTION = 3 # 9
+LEVELS = 1 # 5
 NUM_PERMUTATIONS = 1
 G_MIN = 1e-10
 G_MAX = 1

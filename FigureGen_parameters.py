@@ -19,9 +19,6 @@ import pickle
 from Inference.CoalescentModel import CoalescentModel
 
 # Parameters determining what sort of run this will be
-GENERATE_DATA = True # Set to False if you want to use a hand-picked file instead
-HAND_PICKED_FILE = None # "Data/Trial7_EXP_TRACT_LENGTH=10^3_CROSS_RATE=10^-8_HOTSPOT_S=0_GC_TOTAL_RATE=10^-4_POP_SIZE=10^3.txt"
-assert GENERATE_DATA or HAND_PICKED_FILE != None
 SHOW_LIKELIHOOD = False
 SKIP_INFERENCE_IF_FILES_EXIST = True
 SKIP_GENERATION = False
@@ -41,7 +38,7 @@ mkdir(output_dir)
 
 # This will be the prefix on files associated
 # with the trials we run here
-identifier = "InferenceRetrial"
+identifier = "ParamInference"
 
 
 # Functions to help us manage arrays of floats
@@ -62,73 +59,56 @@ def logRange(x1, x2, numVals):
             for i in range(numVals):
                 yield 10 ** (logX1 + (logX2 - logX1)/(numVals - 1) * i)
 
-if GENERATE_DATA:
-    # Fixed params:
-    mutation = 1e-2
-    crossover = 1e-4
-    length = int(1e5)
-    separation = int(1e5)
-    trials = 1
 
-    a = int(10 ** 1/2)
+# Fixed params:
+mutation = 1e-2
+crossover = 1e-4
+length = int(1e5)
+separation = int(1e5)
+trials = 1
 
-    pop_sizes = [200, 500]
+a = int(10 ** 1/2)
 
-    # measuring gc initiation trials
-    gc_init =      [1e-6, 1e-5, 1e-4, 1e-3,  1e-2, 1e-1]
-    tract_length = [1e1,  1e1,  1e1,  1e1,   1e1,  1e1]
+pop_sizes = [50]
 
-    gc_init +=      [1e-6, 1e-5, 1e-4, 1e-3,  1e-2, 1e-1]
-    tract_length += [1e3,  1e3,  1e3,  1e3,   1e3,  1e3]
+# measuring gc initiation trials
+gc_init =      [1e-3]
+tract_length = [1e2]
 
-    # measuring tract length trials
-    tract_length += [1e1,  int(a * 1e1), 1e2,  int(a * 1e2), 1e3]
-    gc_init +=      [1e-4, 1e-4,         1e-4, 1e-4,         1e-4]
+# create a list of trials
+trial_params = []
+for pop in pop_sizes:
+    for i in range(len(gc_init)):
+        g = gc_init[i]
+        tl = tract_length[i]
+        scale = 4 * pop
+        total_gc = g * tl
+        c = total_gc / scale
+        r = crossover / scale
+        m = mutation / scale
+        cm = CoalescentModel(r = crossover, c = total_gc)
+        expectedCoalescenceTime = cm.approximateExpectedTime(2 * pop) * (2 * pop)
+        gens = int(5 * expectedCoalescenceTime)
+        tooMuchIGC = (pop > 500 and total_gc > 1e-1) or (pop > 200 and total_gc > 1e2)
+        tooManyGens = gens > 200000
+        tooMuchTime = tooMuchIGC or tooManyGens
+        if not tooMuchTime:
+            trial_params.append({"POP_SIZE": pop, "EXP_TRACT_LENGTH": tl, "GC_TOTAL_RATE": c, "HOTSPOT_S": 0, "CROSS_RATE": r, "MUT_RATE": m, "DUP_SEG_LENGTH": length, "BETWEEN_SEG_LENGTH": separation, "GENERATIONS": gens})
 
-    tract_length += [1e1,  int(a * 1e1), 1e2,  int(a * 1e2), 1e3]
-    gc_init +=      [1e-2, 1e-2,         1e-2, 1e-2,         1e-2]
-
-    # create a list of trials
-    trial_params = []
-    for pop in pop_sizes:
-        for i in range(len(gc_init)):
-            g = gc_init[i]
-            tl = tract_length[i]
-            scale = 4 * pop
-            total_gc = g * tl
-            c = total_gc / scale
-            r = crossover / scale
-            m = mutation / scale
-            cm = CoalescentModel(r = crossover, c = total_gc)
-            expectedCoalescenceTime = cm.approximateExpectedTime(2 * pop) * (2 * pop)
-            gens = int(5 * expectedCoalescenceTime)
-            tooMuchIGC = (pop > 500 and total_gc > 1e-1) or (pop > 200 and total_gc > 1e2)
-            tooManyGens = gens > 200000
-            tooMuchTime = tooMuchIGC or tooManyGens
-            if not tooMuchTime:
-                trial_params.append({"POP_SIZE": pop, "EXP_TRACT_LENGTH": tl, "GC_TOTAL_RATE": c, "HOTSPOT_S": 0, "CROSS_RATE": r, "MUT_RATE": m, "DUP_SEG_LENGTH": length, "BETWEEN_SEG_LENGTH": separation, "GENERATIONS": gens})
-
-    # This function call will generate the data files
-    # needed for analysis. This could run a long time!
-    # The function is designed so that if the program is
-    # stopped midway, all trials already completed will
-    # stay completed, so that the program can pick up where
-    # it left off.
-    data_files, params_list = generateDataFiles(paramSettings=trial_params, \
-        identifier=identifier, skip_generation = SKIP_GENERATION, trials=trials)
-    
-else:
-
-    # Input a hand-selected data file
-    data_files = [HAND_PICKED_FILE]
-    params_list = [{"POP_SIZE": 1000, "GC_TOTAL_RATE": 0.0001, \
-        "HOTSPOT_S": 0, "CROSS_RATE": 1e-8, "EXP_TRACT_LENGTH": 1000}]
+# This function call will generate the data files
+# needed for analysis. This could run a long time!
+# The function is designed so that if the program is
+# stopped midway, all trials already completed will
+# stay completed, so that the program can pick up where
+# it left off.
+data_files, params_list = generateDataFiles(paramSettings=trial_params, \
+    identifier=identifier, skip_generation = SKIP_GENERATION, trials=trials)
 
 # With the data files generated, containing haplotype data from simulations,
 # the rest of the program runs inference on samples of the haplotypes ...
 
 # How many haplotypes to sample for use in inference
-SAMPLE_SIZE = 10
+SAMPLE_SIZE = 5
 
 
 # ... to obtain estimates of the generative parameters.
@@ -154,7 +134,7 @@ R_MAX = 1
 # A hard maximum on how many sites
 # can be used in parameter inference
 MAX_SITES = None
-TRIAL_COUNT = 1
+TRIAL_COUNT = 2
 
 # We will maintain an onscreen counter printed as we go, since
 # this process can also take a long time and we want to be able
