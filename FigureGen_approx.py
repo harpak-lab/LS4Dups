@@ -9,6 +9,7 @@ import matplotlib.pyplot as plt
 import math
 
 TEST_DIRECTORY = "TestOutput"
+SAMPLES = 1000
 
 from math import comb
 def smoothChoose2(n): return max(0, n * (n-1) / 2)
@@ -38,10 +39,9 @@ def sampleVariance(xList):
 def sampleSD(xList):
     return math.sqrt(sampleVariance(xList))
 
-for r,n in [(10,40)]:
+for r,n in [(20,40)]:
     from Inference.CoalescentModel import CoalescentModel
 
-    trialNumber = 1000
     from numpy import mean
     from Simulation.Simulation import simulateTree
     max_sample_size = 10
@@ -65,7 +65,7 @@ for r,n in [(10,40)]:
         theoretical_weight.append(theoreticalWeight)
         depths = []
         weights = []
-        for trial in range(trialNumber):
+        for trial in range(SAMPLES):
             print("Trial", trial + 1)
             tree = simulateTree(n, r, c)
             depth = tree.depth()
@@ -94,6 +94,9 @@ for r,n in [(10,40)]:
     minY = max([t for t in tickmarks if t <= errorbarbottom])
     maxY = min([t for t in tickmarks if t >= errorbartop])
     ax.set_ybound(minY, maxY)
+    plt.xlabel("color change rate (events / bp / 4N generations)")
+    plt.ylabel("Time (4N generations)")
+    plt.title("Approximation of Total Sub-Branch\nLength against mean from {} samples".format(SAMPLES))
     plt.savefig(join(output_dir, "Depth_r={a}_c={b}.pdf".format(a=r,b=c)))
     plt.close()
 
@@ -108,6 +111,9 @@ for r,n in [(10,40)]:
     minY = max([t for t in tickmarks if t <= errorbarbottom])
     maxY = min([t for t in tickmarks if t >= errorbartop])
     ax.set_ybound(minY, maxY)
+    plt.xlabel("color change rate (events / bp / 4N generations)")
+    plt.ylabel("Time (4N generations)")
+    plt.title("Approximation of Time to Most Recent Common\nAncestor against mean from {} samples".format(SAMPLES))
     plt.savefig(join(output_dir, "Weight_r={a}_c={b}.pdf".format(a=r,b=c)))
     plt.close()
 
