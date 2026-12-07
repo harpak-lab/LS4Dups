@@ -3,7 +3,7 @@ from os.path import join, isdir, exists
 from os import mkdir
 from LocalDirectory import LOCAL
 from numpy.random import seed
-from numpy import exp, log
+from numpy import exp, log, mean
 from math import log10, sqrt
 from Inference.Parallelism import parallel_map
 from threading import BoundedSemaphore
@@ -364,6 +364,7 @@ def inferParametersForDataFile(pair):
         inValleyBin += valuesInside
         outOfValleyBin += valuesOutside
         result = ttest_ind(valuesInside, valuesOutside)
+        effectSize = mean(valuesInside) - mean(valuesOutside)
         tStat = result.statistic
         p = result.pvalue
 
@@ -380,7 +381,7 @@ def inferParametersForDataFile(pair):
         ax.errorbar(x= centers_inside, y= inferred_totals_inside, xerr= radii_inside, fmt='o', color='#ff007d')
         ax.errorbar(x= centers_outside, y= inferred_totals_outside, xerr= radii_outside, fmt='o', color='#5e5e5e')
         ax.axvline(x=0.5, color='#ff7800')
-        plt.title("T = {:.6f}, p = {:.6f}".format(tStat, p))
+        plt.title("T = {:.6f}, p = {:.6f}, effect size = {:.6f}".format(tStat, p, effectSize))
         plt.savefig(filename)
         plt.close()
 
@@ -393,7 +394,8 @@ parallel_map(inferParametersForDataFile, data_params_pairs, n=1)
 result = ttest_ind(inValleyBin, outOfValleyBin)
 tStat = result.statistic
 p = result.pvalue
-print("T = {:.9f}, p = {:.9f}".format(tStat, p))
+totalEffectSize = mean(inValleyBin) - mean(outOfValleyBin)
+print("T = {:.9f}, p = {:.9f}, effect size = {:.9f}".format(tStat, p, totalEffectSize))
 
 
 
