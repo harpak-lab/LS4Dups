@@ -358,9 +358,9 @@ def inferParametersForDataFile(pair):
 
         WIDTH = 2 * params['EXP_TRACT_LENGTH']
 
-        withinValley = [i for i in range(0, len(centers), OVERLAP) if abs(centers[i] - 1/2) < WIDTH / GENE_LENGTH]
-        valuesInside = [inferred_totals[i] for i in withinValley]
-        valuesOutside = [inferred_totals[i] for i in range(0, len(centers), OVERLAP) if i not in withinValley]
+        withinValley = [i for i in range(0, len(centers), OVERLAP) if abs(centers[i] - 1/2) < WIDTH / length]
+        valuesInside = [log(inferred_totals[i]) for i in withinValley]
+        valuesOutside = [log(inferred_totals[i]) for i in range(0, len(centers), OVERLAP) if i not in withinValley]
         inValleyBin += valuesInside
         outOfValleyBin += valuesOutside
         result = ttest_ind(valuesInside, valuesOutside)
@@ -370,9 +370,17 @@ def inferParametersForDataFile(pair):
         filename = join(output_dir, "TotalG_Scatter_Plot_s={:.1f}_windows={:.2f}_gens={:.2f}_trial={:d}.pdf".format(params["HOTSPOT_S"], windowCount, params["GENERATIONS"], params["TRIAL"]))
         ax = plt.axes()
         ax.set_yscale("log")
-        ax.plot(centers, inferred_totals)
-        ax.errorbar(x= centers, y= inferred_totals, xerr= radii, fmt='o')
-        ax.axvline(x=0.5, color='r')
+        centers_inside = [ c for c in centers if abs(c - 1/2) < WIDTH / length ]
+        centers_outside = [ c for c in centers if abs(c - 1/2) >= WIDTH / length ]
+        inferred_totals_inside = [ t for c, t in zip(centers, inferred_totals) if abs(c - 1/2) < WIDTH / length ]
+        inferred_totals_outside = [ t for c, t in zip(centers, inferred_totals) if abs(c - 1/2) >= WIDTH / length ]
+        radii_inside = [ r for c, r in zip(centers, radii) if abs(c - 1/2) < WIDTH / length ]
+        radii_outside = [ r for c, r in zip(centers, radii) if abs(c - 1/2) >= WIDTH / length ]
+
+        ax.errorbar(x= centers_inside, y= inferred_totals_inside, xerr= radii_inside, fmt='o', color='#ff007d')
+        ax.errorbar(x= centers_outside, y= inferred_totals_outside, xerr= radii_outside, fmt='o', color='#5e5e5e')
+        ax.axvline(x=0.5, color='#ff7800')
+        plt.title("T = {:.6f}, p = {:.6f}".format(tStat, p))
         plt.savefig(filename)
         plt.close()
 
